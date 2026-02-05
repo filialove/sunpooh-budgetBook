@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .page-section {
+      display: none;
+      padding-bottom: 90px;
+    }
+
+    .page-section.active {
+      display: block;
+      animation: fadeIn 0.3s;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .strikethrough {
+      text-decoration: line-through;
+      color: #9CA3AF;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800 h-screen overflow-hidden flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white shadow-sm p-4 sticky top-0 z-20 flex justify-between items-center">
+    <h1 class="text-xl font-bold text-indigo-600"><i class="fas fa-home mr-2"></i>Family Hub</h1>
+    <button onclick="loadData()" class="text-gray-500 bg-gray-100 px-3 py-1 rounded-full text-xs">
+      <i class="fas fa-sync-alt mr-1"></i> 새로고침
+    </button>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 overflow-y-auto p-4 scroll-smooth">
+
+    <!-- 1. Account Book -->
+    <section id="account-section" class="page-section active">
+      <!-- (Same Input UI) -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm space-y-3 mb-6">
+        <div class="text-center mb-2">
+          <label class="cursor-pointer text-indigo-600 font-bold text-sm">
+            <i class="fas fa-camera mr-1"></i> 영수증 촬영
+            <input type="file" class="hidden" accept="image/*" onchange="handleReceipt(this)">
+          </label>
+        </div>
+        <input type="date" id="acc-date" class="w-full border-b py-2 outline-none">
+        <div class="flex gap-2">
+          <input type="number" id="acc-amount" class="w-2/3 border-b py-2 outline-none font-bold" placeholder="금액">
+          <select id="acc-purpose" class="w-1/3 border-b py-2 outline-none bg-white">
+            <option>식비</option>
+            <option>주거</option>
+            <option>교통</option>
+            <option>문화</option>
+            <option>기타</option>
+          </select>
+        </div>
+        <input type="text" id="acc-detail" class="w-full border-b py-2 outline-none" placeholder="내용">
+        <button onclick="saveAccount()"
+          class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold mt-2">저장하기</button>
+        <button onclick="startVoice()" id="voice-btn"
+          class="w-full bg-indigo-100 text-indigo-600 py-2 rounded-xl font-bold text-sm"><i
+            class="fas fa-microphone"></i> 음성 입력</button>
+      </div>
+
+      <h3 class="text-xs font-bold text-gray-400 mb-2 uppercase">최근 사용 내역</h3>
+      <div id="account-list" class="space-y-2 pb-10"></div>
+    </section>
+
+    <!-- 2. Missions -->
+    <section id="mission-section" class="page-section">
+      <h2 class="text-lg font-bold mb-4">🎯 미션 관리</h2>
+
+      <!-- Add Mission -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-4 flex gap-2">
+        <input type="text" id="new-mission" class="flex-1 border-b border-gray-200 outline-none"
+          placeholder="새 미션 입력 (예: 설거지)">
+        <input type="number" id="new-points" class="w-16 border-b border-gray-200 outline-none text-center"
+          placeholder="Pts" value="100">
+        <button onclick="addMission()" class="bg-indigo-600 text-white px-3 rounded-lg"><i
+            class="fas fa-plus"></i></button>
+      </div>
+
+      <!-- Mission List -->
+      <div id="mission-list" class="space-y-3"></div>
+    </section>
+
+    <!-- 3. Diary -->
+    <section id="diary-section" class="page-section">
+      <h2 class="text-lg font-bold mb-4">📖 다이어리</h2>
+      <div class="bg-white p-4 rounded-xl shadow-sm mb-4">
+        <textarea id="diary-content" class="w-full h-24 resize-none outline-none p-2"
+          placeholder="오늘 하루는 어땠나요?"></textarea>
+        <div class="flex justify-between items-center mt-2">
+          <label class="text-xs flex items-center"><input type="checkbox" id="diary-capsule" class="mr-1"> 1년 뒤
+            (타임캡슐)</label>
+          <button onclick="saveDiary()"
+            class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold">기록</button>
+        </div>
+      </div>
+      <div id="diary-list" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Navbar -->
+  <nav class="bg-white border-t fixed bottom-0 w-full flex justify-around h-16 items-center">
+    <button onclick="switchTab('account')" class="nav-btn text-indigo-600 flex flex-col items-center w-full"><i
+        class="fas fa-receipt text-xl"></i><span class="text-[10px]">가계부</span></button>
+    <button onclick="switchTab('mission')" class="nav-btn text-gray-400 flex flex-col items-center w-full"><i
+        class="fas fa-check-circle text-xl"></i><span class="text-[10px]">미션</span></button>
+    <button onclick="switchTab('diary')" class="nav-btn text-gray-400 flex flex-col items-center w-full"><i
+        class="fas fa-book text-xl"></i><span class="text-[10px]">일기</span></button>
+  </nav>
+
+  <!-- Hidden File Input for Mission Verification -->
+  <input type="file" id="mission-proof" class="hidden" accept="image/*" onchange="uploadProof(this)">
+  <script>
+    let currentMission = ''; // Store mission name for verification
+
+    window.onload = () => {
+      document.getElementById('acc-date').valueAsDate = new Date();
+      loadData();
+    };
+
+    function switchTab(tab) {
+      document.querySelectorAll('.page-section').forEach(e => e.classList.remove('active'));
+      document.getElementById(tab + '-section').classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.className = 'nav-btn text-gray-400 flex flex-col items-center w-full');
+      event.currentTarget.className = "nav-btn text-indigo-600 flex flex-col items-center w-full";
+      loadData();
+    }
+
+    function loadData() {
+      const tab = document.querySelector('.page-section.active').id;
+      if (tab === 'account-section') {
+        google.script.run.withSuccessHandler(renderAccount).loadRecentData('AccountBook');
+      } else if (tab === 'mission-section') {
+        google.script.run.withSuccessHandler(renderMissions).loadRecentData('Missions');
+      } else if (tab === 'diary-section') {
+        google.script.run.withSuccessHandler(renderDiary).loadRecentData('Diary');
+      }
+    }
+
+    function renderAccount(data) {
+      if (!data || data.length === 0) {
+        document.getElementById('account-list').innerHTML = '<div class="text-center text-gray-400 py-10">내역이 없어요!</div>';
+        return;
+      }
+      document.getElementById('account-list').innerHTML = data.map(r => `
+          <div class="bg-white p-3 rounded-xl border border-gray-100 flex justify-between">
+             <div><p class="font-bold text-sm">${r[3] || '내역'}</p><p class="text-xs text-gray-400">${String(r[0]).slice(0, 10)}</p></div>
+             <span class="font-bold text-indigo-600">-${Number(r[4]).toLocaleString()}원</span>
+          </div>`).join('');
+    }
+
+    function renderMissions(data) {
+      if (!data || data.length === 0) {
+        document.getElementById('mission-list').innerHTML = '<div class="text-center text-gray-400 py-10">새 미션을 등록해보세요!</div>';
+        return;
+      }
+      document.getElementById('mission-list').innerHTML = data.map(m => {
+        const btnHtml = m.isDone
+          ? `<span class="text-green-500 text-xs font-bold"><i class="fas fa-check"></i> 완료</span>`
+          : `<button onclick="verifyMission('${m.name}')" class="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full text-xs font-bold"><i class="fas fa-camera"></i> 인증</button>`;
+        const style = m.isDone ? 'opacity-50' : '';
+        const nameStyle = m.isDone ? 'line-through text-gray-400' : 'font-bold';
+
+        return `<div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center ${style}">
+             <div class="flex items-center gap-3">
+               <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-xs text-gray-500">${m.points}P</div>
+               <span class="${nameStyle}">${m.name}</span>
+             </div>
+             <div>${btnHtml}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderDiary(data) {
+      if (!data || data.length === 0) {
+        document.getElementById('diary-list').innerHTML = '<div class="text-center text-gray-400 py-10">첫 일기를 남겨보세요!</div>';
+        return;
+      }
+      document.getElementById('diary-list').innerHTML = data.map(r => `
+           <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+              <div class="flex justify-between text-xs text-gray-400 mb-1"><span>${String(r[0]).slice(0, 10)}</span></div>
+              <p class="text-sm whitespace-pre-wrap">${r[3]}</p>
+           </div>`).join('');
+    }
+
+    // Feature: Add Mission
+    function addMission() {
+      const name = document.getElementById('new-mission').value;
+      const pts = document.getElementById('new-points').value;
+      if (!name) return;
+      google.script.run.withSuccessHandler(() => {
+        document.getElementById('new-mission').value = '';
+        loadData();
+      }).addMission(name, pts);
+    }
+
+    // Feature: Verify Mission
+    function verifyMission(name) {
+      currentMission = name;
+      document.getElementById('mission-proof').click();
+    }
+
+    function uploadProof(input) {
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        const reader = new FileReader();
+        alert('인증 사진을 업로드 중입니다... 📸');
+        reader.onload = e => {
+          const base64 = e.target.result.split(',')[1];
+          google.script.run.withSuccessHandler(res => {
+            alert(res.message || res.error);
+            loadData();
+          }).completeMissionWithPhoto(currentMission, base64, file.type);
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    // Feature: Voice & Receipt (Fixed)
+    function startVoice() {
+      const Recognition = window.webkitSpeechRecognition || window.SpeechRecognition;
+      if (!Recognition) { alert('지원하지 않는 브라우저입니다.'); return; }
+      const r = new Recognition();
+      r.lang = 'ko-KR';
+      r.start();
+      document.getElementById('voice-btn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> 듣는 중...';
+
+      r.onresult = e => {
+        const text = e.results[0][0].transcript;
+        google.script.run.withSuccessHandler(res => {
+          document.getElementById('voice-btn').innerHTML = '<i class="fas fa-microphone"></i> 음성 입력';
+          if (res.success) {
+            const d = res.data;
+            document.getElementById('acc-date').value = d.date || new Date().toISOString().slice(0, 10);
+            if (d.amount) document.getElementById('acc-amount').value = d.amount;
+            if (d.detail) document.getElementById('acc-detail').value = d.detail;
+            if (d.purpose) document.getElementById('acc-purpose').value = d.purpose;
+            alert('입력 완료! 저장함 확인해보세요. ✨');
+          } else alert('오류: ' + res.error);
+        }).processVoiceCommand(text);
+      };
+    }
+
+    function handleReceipt(input) {
+      if (!input.files[0]) return;
+      const file = input.files[0];
+      const reader = new FileReader();
+      alert('영수증 분석 중... 🧾');
+      reader.onload = e => {
+        const base64 = e.target.result.split(',')[1];
+        google.script.run.withSuccessHandler(res => {
+          if (res.success) {
+            const d = res.data;
+            document.getElementById('acc-date').value = d.date || '';
+            if (d.amount) document.getElementById('acc-amount').value = d.amount;
+            if (d.detail) document.getElementById('acc-detail').value = d.detail;
+            if (d.purpose) document.getElementById('acc-purpose').value = d.purpose;
+            alert('분석 완료!');
+          } else alert('실패: ' + res.error);
+        }).processReceiptImage(base64, file.type, file.name);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Feature: Save Account & Diary
+    function saveAccount() {
+      const data = {
+        date: document.getElementById('acc-date').value,
+        amount: document.getElementById('acc-amount').value,
+        purpose: document.getElementById('acc-purpose').value,
+        detail: document.getElementById('acc-detail').value,
+        place: '',
+        imageUrl: ''
+      };
+      google.script.run.withSuccessHandler(() => {
+        alert('저장되었습니다!'); loadData();
+        document.getElementById('acc-amount').value = '';
+        document.getElementById('acc-detail').value = '';
+      }).saveAccountEntry(data);
+    }
+
+    function saveDiary() {
+      const content = document.getElementById('diary-content').value;
+      const isCapsule = document.getElementById('diary-capsule').checked;
+      if (!content) return;
+
+      const openDate = new Date(); openDate.setFullYear(openDate.getFullYear() + 1);
+
+      google.script.run.withSuccessHandler(() => {
+        alert(isCapsule ? '타임캡슐 저장 완료! 🔒' : '일기 저장 완료!');
+        loadData();
+        document.getElementById('diary-content').value = '';
+      }).saveDiaryEntry({
+        date: new Date().toISOString().split('T')[0],
+        content: content,
+        isPublic: true,
+        isTimeCapsule: isCapsule,
+        openDate: openDate.toISOString().split('T')[0]
+      });
+    }
+  </script>
+</body>
+
+</html>
